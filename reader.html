@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>portfolio_eliott-atom | Eliott Atom Croubalian</title>
-    <meta name="description" content="PDF reader for architectural portfolios, booklets, and documents by Eliott Atom Croubalian.">
+    <title>Portfolio 2026 | Eliott Atom Croubalian</title>
+    <meta name="description" content="Architecture, scenography, and visual research by Eliott Atom Croubalian, collected in his 2026 portfolio.">
     <link rel="canonical" href="https://eliott-atom.ch/reader">
     <link rel="alternate" hreflang="en" href="https://eliott-atom.ch/reader">
     <link rel="alternate" hreflang="x-default" href="https://eliott-atom.ch/reader">
@@ -828,7 +828,7 @@
         
 
         <div class="header-title-container">
-            <h1 id="doc-title" class="header-title">portfolio_eliott-atom</h1>
+            <h1 id="doc-title" class="header-title">Portfolio 2026</h1>
         </div>
 
         <div class="top-nav-group">
@@ -990,7 +990,7 @@
 
             // Set document title from file name
             const rawFileName = state.pdfUrl.split('/').pop().replace(/\.(pdf|png|jpe?g|webp)$/i, '');
-            const displayTitle = urlParams.get('title') || rawFileName;
+            const displayTitle = urlParams.get('title') || (rawFileName === 'portfolio_eliott-atom' ? 'Portfolio 2026' : rawFileName);
             docTitle.textContent = displayTitle;
             document.title = displayTitle + ' | Eliott Atom Croubalian';
 

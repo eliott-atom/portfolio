@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Writing | Eliott Atom Croubalian</title>
-    <meta name="description" content="A library of writing, portfolios, and publications by Eliott Atom Croubalian.">
+    <title>Architecture Portfolios &amp; Writing | Eliott Atom Croubalian</title>
+    <meta name="description" content="Explore architecture portfolios, furniture and urban studies, spatial research, writing and publications by Eliott Atom Croubalian.">
     <link rel="canonical" href="https://eliott-atom.ch/work">
     <link rel="icon" type="image/x-icon" href="favicon.ico?v=3">
     <link rel="icon" type="image/png" sizes="32x32" href="favicon-light.png?v=3">
@@ -179,6 +179,7 @@
             .is-safari .scroll-container {
                 padding: 120px 24px 80px;
             }
+
         }
 
         /* Scroll track */
@@ -247,6 +248,10 @@
             )
             rotateY(var(--slab-base-rot, 0deg));
             will-change: transform;
+        }
+
+        .slab:hover {
+            z-index: 100;
         }
 
         /* Slab anchor link - strictly fixed dimensions */
@@ -485,27 +490,25 @@
         </section>
     </main>
 
-
     <script>
         const works = [
-            { title: "portfolio 2026", file: "portfolio_eliott-atom.pdf", available: true },
-            { title: "furniture portfolio", file: "furniture-portfolio.pdf", available: true },
-            { title: "bridge villa roll", file: "scroll-mdt.png", available: true },
-            { title: "final presentation ALICE", file: "ALICE-chantier.pdf", available: false },
-            { title: "urbanisme versoix", file: "versoix-transition.pdf", available: true },
-            { title: "transect (1/3)", file: "a-time-travellers-guide-through-space-time.pdf", available: true },
-            { title: "transect (2/3)", file: "transect-90.pdf", available: true },
-            { title: "transect (3/3)", file: "zoom-study.pdf", available: true },
-            { title: "Speco: We Are Specialists, Not Generalists", file: "speco-we-are-specialists.pdf", available: true },
-            { title: "figuration graphique booklet", file: "croubalian-maire-booklet.pdf", available: true },
-            { title: "Virtual Architects of the Digital Commons", file: "virtual-architects-digital-commons.pdf", available: true },
-            { title: "far 2022 programme", file: "far-2022-programme.pdf", available: true },
-            { title: "Architecture project board", file: "architecture-project-board.pdf", available: true },
-            { title: "Unbuilding Normativity", file: "unbuilding-normativity.pdf", available: true },
-            { title: "Art Fundament", file: "art-fundament.pdf", available: true },
-            { title: "Architectural sketches", file: "architectural-sketches.pdf", available: true },
-            { title: "Intermission in the Garden", file: "intermission-in-the-garden.pdf", available: true },
-            
+            { title: "portfolio 2026", file: "portfolio_eliott-atom.pdf", description: "Selected architecture, scenography, object and film work from 2021–2026, spanning EPFL and TU Berlin projects, professional practice in Geneva, and independent work.", available: true },
+            { title: "furniture portfolio", file: "furniture-portfolio.pdf", description: "Furniture and object design studies include bentwood seating, modular storage, industrial muqarnas, a shibari-inspired chair, wearable pieces, and salvaged-metal furniture.", available: true },
+            { title: "bridge villa roll", file: "scroll-mdt.png", description: "A long-format sheet of hand-drawn architectural plans, elevations, and sections for a villa study.", available: true },
+            { title: "final presentation ALICE", file: "ALICE-chantier.pdf", description: "Final presentation titled ALICE; the document is currently unavailable.", available: false },
+            { title: "urbanisme versoix", file: "versoix-transition.pdf", description: "An EPFL urban and territorial study of Versoix, tracing the town through walking, local histories, residents’ accounts, archival maps, and imagined futures.", available: true },
+            { title: "transect (1/3)", file: "a-time-travellers-guide-through-space-time.pdf", description: "A narrative transect of Berlin’s Panke valley, following glacial formation, river erosion, peri-urban change, and attempts to control the river over time.", available: true },
+            { title: "transect (2/3)", file: "transect-90.pdf", description: "A historical timeline of the Panke corridor, mapping how settlement, sewage irrigation, water management, and urban development reshaped northern Berlin.", available: true },
+            { title: "transect (3/3)", file: "zoom-study.pdf", description: "A visual zoom study of landscape change along the Panke, using entropy and naturalisation to frame the river’s transformation.", available: true },
+            { title: "Speco: We Are Specialists, Not Generalists", file: "speco-we-are-specialists.pdf", description: "A collaborative TU Berlin architecture studio project that translates five specialist pavilions into a shared Mother House through material reuse, dismantling, and reassembly.", available: true },
+            { title: "figuration graphique booklet", file: "croubalian-maire-booklet.pdf", description: "A French-language architectural analysis of Robert Campin’s Mérode Triptych, reconstructing its perspective, spatial composition, and depicted interior.", available: true },
+            { title: "Virtual Architects of the Digital Commons", file: "virtual-architects-digital-commons.pdf", description: "An essay on the right to the city in virtual worlds, examining digital protest and public space in games such as Roblox and GTA RP—and the limits imposed by corporate control.", available: true },
+            { title: "far 2022 programme", file: "far-2022-programme.pdf", description: "Programme for Dream Teen’s Par la fenêtre orange, a 30-minute caravan installation created by workshop participants and presented in Nyon in 2022.", available: true },
+            { title: "Architecture project board", file: "architecture-project-board.pdf", description: "An adaptive reuse proposal for the Minerva Tower as a place for artistic creation, with a new bridge and service spaces set outside the historic tower.", available: true },
+            { title: "Unbuilding Normativity", file: "unbuilding-normativity.pdf", description: "An architectural-history essay on how domestic typologies both reflect and produce social norms, discussed through Eileen Gray and R. M. Schindler.", available: true },
+            { title: "Art Fundament", file: "art-fundament.pdf", description: "Eleven Art Fundamentals exercises in video, printmaking, 3D scanning, installation, photography, performance, and visual composition.", available: true },
+            { title: "Architectural sketches", file: "architectural-sketches.pdf", description: "A single sheet of hand-drawn architectural studies, combining plans, sections, elevations, and perspective sketches.", available: true },
+            { title: "Intermission in the Garden", file: "intermission-in-the-garden.pdf", description: "A temporary garden-theatre intervention with storage, planted niches, and raised gathering spaces, designed for TU Berlin’s Poesie des Provisorischen in 2026.", available: true }
         ];
 
         const isSafariBrowser = /safari/i.test(navigator.userAgent)
@@ -523,14 +526,14 @@
                     const link = document.createElement("a");
                     link.className = "safari-library-link";
                     link.href = `reader.html?file=${encodeURIComponent(work.file)}&title=${encodeURIComponent(work.title)}`;
+                    link.setAttribute("aria-label", `Open ${work.title}. ${work.description}`);
                     link.textContent = work.title;
-                    link.setAttribute("aria-label", `Open ${work.title}`);
                     item.appendChild(link);
                 } else {
                     const unavailable = document.createElement("span");
                     unavailable.className = "safari-library-unavailable";
-                    unavailable.textContent = work.title;
                     unavailable.setAttribute("aria-disabled", "true");
+                    unavailable.textContent = work.title;
                     item.appendChild(unavailable);
                 }
 
@@ -599,11 +602,11 @@
 
             if (work.available) {
                 anchor.href = `reader.html?file=${encodeURIComponent(work.file)}&title=${encodeURIComponent(work.title)}`;
-                anchor.setAttribute("aria-label", `Open ${work.title}`);
+                anchor.setAttribute("aria-label", `Open ${work.title}. ${work.description}`);
             } else {
                 anchor.setAttribute("aria-disabled", "true");
                 anchor.setAttribute("role", "region");
-                anchor.setAttribute("aria-label", `${work.title} (unavailable)`);
+                anchor.setAttribute("aria-label", `${work.title} (unavailable). ${work.description}`);
                 anchor.title = "Coming soon";
             }
 
