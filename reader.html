@@ -668,6 +668,143 @@
         #pdf-input {
             display: none;
         }
+
+        /* 8. ROLL PLAYER (TRACING PAPER UNROLLING MECHANISM) */
+        #roll-stage {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: none;
+            z-index: 20;
+            touch-action: none;
+            cursor: grab;
+        }
+
+        #roll-stage.is-active {
+            display: block;
+        }
+
+        #roll-stage.is-dragging {
+            cursor: grabbing;
+        }
+
+        #roll-canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Bottom-right architectural scale ruler (replaces #page-counter in roll mode) */
+        #roll-ruler {
+            position: fixed;
+            bottom: 24px;
+            right: 4vw;
+            z-index: 120;
+            display: none;
+            flex-direction: column;
+            align-items: stretch;
+            width: clamp(220px, 28vw, 360px);
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        #roll-ruler.is-visible {
+            display: flex;
+        }
+
+        .roll-ruler-meta {
+            display: flex;
+            justify-content: flex-end;
+            align-items: baseline;
+            gap: 3px;
+            margin-bottom: 2px;
+            font-family: "Libre Franklin", "Helvetica Neue", sans-serif;
+            font-variant-numeric: tabular-nums;
+            line-height: 1;
+        }
+
+        .roll-ruler-pos {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-color);
+            letter-spacing: 0.02em;
+        }
+
+        .roll-ruler-total {
+            font-size: 10px;
+            font-weight: 400;
+            color: var(--text-color);
+            opacity: 0.45;
+        }
+
+        .roll-ruler-track {
+            position: relative;
+            width: 100%;
+            height: 26px;
+            cursor: pointer;
+            touch-action: none;
+            display: flex;
+            align-items: flex-end;
+        }
+
+        .roll-ruler-ticks {
+            position: relative;
+            width: 100%;
+            height: 12px;
+            border-bottom: 1px solid var(--text-color);
+            background-image:
+                repeating-linear-gradient(
+                    to right,
+                    var(--text-color) 0,
+                    var(--text-color) 1px,
+                    transparent 1px,
+                    transparent 25%
+                ),
+                repeating-linear-gradient(
+                    to right,
+                    rgba(17, 17, 17, 0.35) 0,
+                    rgba(17, 17, 17, 0.35) 1px,
+                    transparent 1px,
+                    transparent 5%
+                );
+            background-size: 100% 10px, 100% 5px;
+            background-position: left bottom, left bottom;
+            background-repeat: no-repeat;
+        }
+
+        .roll-ruler-ticks::after {
+            content: "";
+            position: absolute;
+            right: 0;
+            bottom: 0;
+            width: 1px;
+            height: 10px;
+            background: var(--text-color);
+        }
+
+        .roll-ruler-window {
+            position: absolute;
+            bottom: 1px;
+            left: 0;
+            height: 12px;
+            background: rgba(17, 17, 17, 0.16);
+            pointer-events: none;
+            transition: background-color 0.15s ease;
+        }
+
+        .roll-ruler-track:hover .roll-ruler-window,
+        #roll-ruler.is-scrubbing .roll-ruler-window {
+            background: var(--pink-accent);
+        }
+
+        @media (max-width: 768px) {
+            #roll-ruler {
+                width: min(68vw, 290px);
+                bottom: 24px;
+                right: 4vw;
+            }
+        }
     </style>
 </head>
 <body>
@@ -718,6 +855,11 @@
         <!-- VIGNETTE MASKS FOR SCROLL MODE -->
         <div class="scroll-vignette scroll-vignette-top" id="vignette-top"></div>
         <div class="scroll-vignette scroll-vignette-bottom" id="vignette-bottom"></div>
+
+        <!-- ROLL VIEW (TRACING PAPER SCROLL PLAYER) -->
+        <div id="roll-stage">
+            <canvas id="roll-canvas"></canvas>
+        </div>
     </main>
 
     <label id="one-page-zoom" for="one-page-zoom-range">
@@ -758,6 +900,18 @@
         <span class="counter-p" id="counter-current">1-2</span>
         <span class="counter-slash">/</span>
         <span class="counter-x" id="counter-total">16</span>
+    </div>
+
+    <!-- BOTTOM RIGHT: ARCHITECTURAL SCALE RULER (ROLL MODE) -->
+    <div id="roll-ruler" role="slider" aria-label="Position along tracing roll" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+        <div class="roll-ruler-meta">
+            <span class="roll-ruler-pos" id="roll-ruler-pos">0.00</span>
+            <span class="roll-ruler-total" id="roll-ruler-total">/ 2.65 m</span>
+        </div>
+        <div class="roll-ruler-track" id="roll-ruler-track">
+            <div class="roll-ruler-ticks"></div>
+            <div class="roll-ruler-window" id="roll-ruler-window"></div>
+        </div>
     </div>
 
     <!-- THUMBNAIL GRID DRAWER -->
@@ -835,10 +989,48 @@
             }
 
             // Set document title from file name
-            const rawFileName = state.pdfUrl.split('/').pop().replace(/\.pdf$/i, '');
+            const rawFileName = state.pdfUrl.split('/').pop().replace(/\.(pdf|png|jpe?g|webp)$/i, '');
             const displayTitle = urlParams.get('title') || rawFileName;
             docTitle.textContent = displayTitle;
             document.title = displayTitle + ' | Eliott Atom Croubalian';
+
+            // Roll mode registry and image detection (leaves PDF pipeline untouched)
+            const ROLL_CONFIGS = {
+                'scroll-mdt.png': {
+                    width: 17651,
+                    height: 2000,
+                    physicalLengthMeters: 2.65,
+                    tiles: [
+                        { src: 'scroll-mdt-tiles/tile-00.png', x: 0, w: 1470 },
+                        { src: 'scroll-mdt-tiles/tile-01.png', x: 1470, w: 1470 },
+                        { src: 'scroll-mdt-tiles/tile-02.png', x: 2940, w: 1470 },
+                        { src: 'scroll-mdt-tiles/tile-03.png', x: 4410, w: 1470 },
+                        { src: 'scroll-mdt-tiles/tile-04.png', x: 5880, w: 1470 },
+                        { src: 'scroll-mdt-tiles/tile-05.png', x: 7350, w: 1470 },
+                        { src: 'scroll-mdt-tiles/tile-06.png', x: 8820, w: 1470 },
+                        { src: 'scroll-mdt-tiles/tile-07.png', x: 10290, w: 1470 },
+                        { src: 'scroll-mdt-tiles/tile-08.png', x: 11760, w: 1470 },
+                        { src: 'scroll-mdt-tiles/tile-09.png', x: 13230, w: 1470 },
+                        { src: 'scroll-mdt-tiles/tile-10.png', x: 14700, w: 1470 },
+                        { src: 'scroll-mdt-tiles/tile-11.png', x: 16170, w: 1481 }
+                    ]
+                }
+            };
+
+            function getRollConfig(fileUrl) {
+                const fileName = fileUrl.split('/').pop().toLowerCase();
+                if (ROLL_CONFIGS[fileName]) return ROLL_CONFIGS[fileName];
+                if (/\.(png|jpe?g|webp)$/i.test(fileName) || urlParams.get('mode') === 'roll') {
+                    return { singleSrc: fileUrl, width: 0, height: 0, physicalLengthMeters: 0, tiles: [] };
+                }
+                return null;
+            }
+
+            const matchedRoll = getRollConfig(state.pdfUrl);
+            if (matchedRoll) {
+                initRollPlayer(matchedRoll);
+                return;
+            }
 
             // Detect orientation / desktop for initial mode
             const isLandscapeDesktop = window.innerWidth >= 900 && (window.innerWidth > window.innerHeight);
@@ -848,6 +1040,699 @@
 
             // Initialize PDF loading
             loadPDF(state.pdfUrl);
+
+            function initRollPlayer(config) {
+                const rollStage = document.getElementById('roll-stage');
+                const rollCanvas = document.getElementById('roll-canvas');
+                const rollRuler = document.getElementById('roll-ruler');
+                const rollRulerTrack = document.getElementById('roll-ruler-track');
+                const rollRulerWindow = document.getElementById('roll-ruler-window');
+                const rollRulerPos = document.getElementById('roll-ruler-pos');
+                const rollRulerTotal = document.getElementById('roll-ruler-total');
+                const ctx = rollCanvas.getContext('2d');
+
+                // Configure reader chrome for Roll Mode (no mode dock, ruler replaces page counter)
+                pagedStageWrapper.style.display = 'none';
+                scrollStage.style.display = 'none';
+                vignetteTop.style.display = 'none';
+                vignetteBottom.style.display = 'none';
+                modeDock.style.display = 'none';
+                pageCounter.style.display = 'none';
+                rollStage.classList.add('is-active');
+                rollRuler.classList.add('is-visible');
+                onePageZoom.classList.add('is-visible');
+                onePageZoomRange.min = '1';
+                onePageZoomRange.max = '4.5';
+                onePageZoomRange.step = '0.02';
+                onePageZoomRange.value = '1';
+
+                const roll = {
+                    width: config.width,
+                    height: config.height,
+                    meters: config.physicalLengthMeters,
+                    tiles: [],
+                    progress: 0,       // 0..1 across roll
+                    zoom: 1.0,         // 1..4.5
+                    panY: 0,           // vertical offset when zoomed
+                    velX: 0,           // inertia velocity in progress units
+                    rubberX: 0,        // visual elastic resistance at boundaries
+                    isDragging: false,
+                    isScrubbing: false,
+                    isPinching: false,
+                    pinchDist: 0,
+                    pinchZoom: 1.0,
+                    lastX: 0,
+                    lastY: 0,
+                    lastMoveT: 0,
+                    rafId: null,
+                    needsDraw: true
+                };
+
+                function scheduleDraw() {
+                    roll.needsDraw = true;
+                    if (!roll.rafId) {
+                        roll.rafId = requestAnimationFrame(tick);
+                    }
+                }
+
+                // Load tiles (or single fallback image)
+                if (config.tiles && config.tiles.length > 0) {
+                    roll.tiles = config.tiles.map(t => ({ src: t.src, x: t.x, w: t.w, img: new Image(), loaded: false }));
+                    let firstLoaded = false;
+                    roll.tiles.forEach((tile) => {
+                        tile.img.onload = () => {
+                            tile.loaded = true;
+                            if (!firstLoaded) {
+                                firstLoaded = true;
+                                loaderOverlay.classList.add('is-hidden');
+                            }
+                            scheduleDraw();
+                        };
+                        tile.img.onerror = () => {
+                            loaderOverlay.classList.add('is-hidden');
+                        };
+                        tile.img.src = tile.src;
+                    });
+                    if (roll.meters > 0) {
+                        rollRulerTotal.textContent = `/ ${roll.meters.toFixed(2)} m`;
+                    }
+                } else {
+                    const img = new Image();
+                    const tile = { src: config.singleSrc, x: 0, w: 0, img, loaded: false };
+                    roll.tiles = [tile];
+                    img.onload = () => {
+                        roll.width = img.naturalWidth;
+                        roll.height = img.naturalHeight;
+                        tile.w = roll.width;
+                        tile.loaded = true;
+                        roll.meters = (roll.width / roll.height) * 0.30;
+                        rollRulerTotal.textContent = `/ ${roll.meters.toFixed(2)} m`;
+                        loaderOverlay.classList.add('is-hidden');
+                        scheduleDraw();
+                    };
+                    img.onerror = () => {
+                        loaderOverlay.classList.add('is-hidden');
+                    };
+                    img.src = config.singleSrc;
+                }
+
+                function computeLayout() {
+                    const vw = window.innerWidth;
+                    const vh = window.innerHeight;
+                    const isMobile = vw < 768;
+                    const headerTop = 84;
+                    const bottomClear = 84;
+                    const availH = Math.max(200, vh - headerTop - bottomClear);
+
+                    const baseApertureW = isMobile ? Math.round(vw * 0.90) : Math.min(Math.round(vw * 0.84), 1220);
+                    const basePaperH = isMobile
+                        ? Math.min(availH * 0.72, baseApertureW * 1.15)
+                        : Math.min(availH * 0.84, 660);
+
+                    const scaledH = basePaperH * roll.zoom;
+                    const imgScale = roll.height > 0 ? scaledH / roll.height : 1;
+
+                    // Dynamic coil thickness scales with zoom so coils naturally move out of frame
+                    const minCoil = isMobile ? 14 : 20;
+                    const maxCoil = isMobile ? 44 : 70;
+                    const p = Math.min(1, Math.max(0, roll.progress));
+
+                    const baseLeftCoilW = minCoil + (maxCoil - minCoil) * Math.sqrt(p);
+                    const baseRightCoilW = minCoil + (maxCoil - minCoil) * Math.sqrt(1 - p);
+                    const baseFlatLeft = (vw - baseApertureW) / 2 + baseLeftCoilW;
+                    const baseFlatRight = (vw + baseApertureW) / 2 - baseRightCoilW;
+
+                    const leftCoilW = baseLeftCoilW * roll.zoom;
+                    const rightCoilW = baseRightCoilW * roll.zoom;
+
+                    // Zoom expands flat boundaries outward from screen center until coils leave frame
+                    const zoomedFlatLeft = vw / 2 - (vw / 2 - baseFlatLeft) * roll.zoom;
+                    const zoomedFlatRight = vw / 2 + (baseFlatRight - vw / 2) * roll.zoom;
+
+                    const flatLeft = Math.max(0, zoomedFlatLeft);
+                    const flatRight = Math.min(vw, zoomedFlatRight);
+                    const flatW = Math.max(40, flatRight - flatLeft);
+
+                    const flatSrcW = roll.width > 0 ? Math.min(roll.width, flatW / imgScale) : 1;
+                    const maxSrcX = Math.max(0, roll.width - flatSrcW);
+                    const srcStartX = p * maxSrcX + roll.rubberX;
+                    const srcEndX = srcStartX + flatSrcW;
+
+                    // Vertical clamping when zoomed (allow full vertical reach inside viewport)
+                    const maxPanY = Math.max(0, (scaledH - availH) / 2);
+                    roll.panY = Math.max(-maxPanY, Math.min(maxPanY, roll.panY));
+                    const centerY = headerTop + availH / 2;
+                    const paperY = centerY - scaledH / 2 + roll.panY;
+
+                    return {
+                        vw, vh, isMobile,
+                        scaledH, imgScale, paperY,
+                        leftCoilW, rightCoilW,
+                        zoomedFlatLeft, zoomedFlatRight,
+                        flatLeft, flatRight, flatW,
+                        flatSrcW, maxSrcX, srcStartX, srcEndX
+                    };
+                }
+
+                function drawRollSlice(srcX, srcW, dstX, dstY, dstW, dstH) {
+                    if (srcW <= 0 || dstW <= 0 || roll.width <= 0) return;
+                    const srcEnd = srcX + srcW;
+                    if (srcEnd <= 0 || srcX >= roll.width) return;
+
+                    for (let i = 0; i < roll.tiles.length; i++) {
+                        const tile = roll.tiles[i];
+                        if (!tile.loaded) continue;
+                        const tStart = tile.x;
+                        const tEnd = tile.x + tile.w;
+                        const oStart = Math.max(srcX, tStart);
+                        const oEnd = Math.min(srcEnd, tEnd);
+                        if (oEnd <= oStart) continue;
+
+                        const localSx = oStart - tStart;
+                        const localSw = oEnd - oStart;
+                        const rStart = (oStart - srcX) / srcW;
+                        const rEnd = (oEnd - srcX) / srcW;
+                        const dx1 = dstX + rStart * dstW;
+                        const dx2 = dstX + rEnd * dstW;
+                        const drawW = (dx2 - dx1) + (oEnd < srcEnd ? 0.5 : 0);
+
+                        ctx.drawImage(
+                            tile.img,
+                            localSx, 0, localSw, roll.height,
+                            dx1, dstY, drawW, dstH
+                        );
+                    }
+                }
+
+                function drawCylinderCoil(side, L) {
+                    const isLeft = side === 'left';
+                    const coilW = isLeft ? L.leftCoilW : L.rightCoilW;
+                    const tangentX = isLeft ? L.zoomedFlatLeft : L.zoomedFlatRight;
+                    const outerX = isLeft ? tangentX - coilW : tangentX + coilW;
+
+                    // Skip rendering completely when coil has zoomed out of viewport frame
+                    if ((isLeft && tangentX <= 0) || (!isLeft && tangentX >= L.vw)) {
+                        return;
+                    }
+
+                    const capCurve = Math.min(3.5, coilW * 0.08);
+                    const topY = L.paperY;
+                    const botY = L.paperY + L.scaledH;
+                    const midCoilX = (tangentX + outerX) / 2;
+
+                    // 1. Subtle cylinder shadow onto the #ffffff backdrop
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.moveTo(tangentX, topY);
+                    ctx.quadraticCurveTo(midCoilX, topY - capCurve, outerX, topY + capCurve * 0.35);
+                    ctx.lineTo(outerX, botY - capCurve * 0.35);
+                    ctx.quadraticCurveTo(midCoilX, botY + capCurve, tangentX, botY);
+                    ctx.closePath();
+
+                    ctx.shadowColor = 'rgba(0, 0, 0, 0.09)';
+                    ctx.shadowBlur = 18;
+                    ctx.shadowOffsetX = isLeft ? -3 : 3;
+                    ctx.shadowOffsetY = 5;
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fill();
+                    ctx.restore();
+
+                    // 2. Clip inside cylinder body & render veiled inner turns + crisp 100% outer sheet
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.moveTo(tangentX, topY);
+                    ctx.quadraticCurveTo(midCoilX, topY - capCurve, outerX, topY + capCurve * 0.35);
+                    ctx.lineTo(outerX, botY - capCurve * 0.35);
+                    ctx.quadraticCurveTo(midCoilX, botY + capCurve, tangentX, botY);
+                    ctx.closePath();
+                    ctx.clip();
+
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(Math.min(tangentX, outerX), topY - capCurve, coilW, L.scaledH + capCurve * 2);
+
+                    const wrapArcSrc = (Math.PI / 2) * (coilW / L.imgScale);
+                    const circSrc = 4 * wrapArcSrc;
+                    const STEPS = 16;
+
+                    function renderWrappedLayer(layerBaseSrc, alpha, mirrored) {
+                        if (alpha <= 0) return;
+                        ctx.save();
+                        ctx.globalCompositeOperation = 'multiply';
+                        ctx.globalAlpha = alpha;
+
+                        for (let k = 0; k < STEPS; k++) {
+                            const t0 = (k / STEPS) * (Math.PI / 2);
+                            const t1 = ((k + 1) / STEPS) * (Math.PI / 2);
+                            const s0 = Math.sin(t0);
+                            const s1 = Math.sin(t1);
+
+                            const xA = isLeft ? tangentX - coilW * s1 : tangentX + coilW * s0;
+                            const xB = isLeft ? tangentX - coilW * s0 : tangentX + coilW * s1;
+                            const stripW = (xB - xA) + 0.65;
+
+                            const arcFrac0 = t0 / (Math.PI / 2);
+                            const arcFrac1 = t1 / (Math.PI / 2);
+                            let srcA, srcW;
+
+                            if (isLeft) {
+                                if (!mirrored) {
+                                    srcA = layerBaseSrc - wrapArcSrc * arcFrac1;
+                                    srcW = wrapArcSrc * (arcFrac1 - arcFrac0);
+                                } else {
+                                    srcA = layerBaseSrc - wrapArcSrc + wrapArcSrc * arcFrac0;
+                                    srcW = wrapArcSrc * (arcFrac1 - arcFrac0);
+                                }
+                            } else {
+                                if (!mirrored) {
+                                    srcA = layerBaseSrc + wrapArcSrc * arcFrac0;
+                                    srcW = wrapArcSrc * (arcFrac1 - arcFrac0);
+                                } else {
+                                    srcA = layerBaseSrc + wrapArcSrc - wrapArcSrc * arcFrac1;
+                                    srcW = wrapArcSrc * (arcFrac1 - arcFrac0);
+                                }
+                            }
+
+                            if (srcA + srcW <= 0 || srcA >= roll.width) continue;
+                            const clampedStart = Math.max(0, srcA);
+                            const clampedEnd = Math.min(roll.width, srcA + srcW);
+                            const clampedW = clampedEnd - clampedStart;
+                            if (clampedW <= 0) continue;
+
+                            if (mirrored) {
+                                ctx.save();
+                                ctx.translate(xA + stripW, 0);
+                                ctx.scale(-1, 1);
+                                drawRollSlice(clampedStart, clampedW, 0, topY - capCurve, stripW, L.scaledH + capCurve * 2);
+                                ctx.restore();
+                            } else {
+                                drawRollSlice(clampedStart, clampedW, xA, topY - capCurve, stripW, L.scaledH + capCurve * 2);
+                            }
+                        }
+                        ctx.restore();
+                    }
+
+                    // A. Draw deeper coiled layers underneath
+                    if (isLeft) {
+                        const anchor = L.srcStartX;
+                        if (anchor > 0) {
+                            renderWrappedLayer(anchor - 2.0 * circSrc, 0.35, false);
+                            renderWrappedLayer(anchor - 1.5 * circSrc, 0.45, true);
+                            renderWrappedLayer(anchor - 1.0 * circSrc, 0.72, false);
+                            renderWrappedLayer(anchor - 0.5 * circSrc, 0.55, true);
+                        }
+                    } else {
+                        const anchor = L.srcEndX;
+                        if (anchor < roll.width) {
+                            renderWrappedLayer(anchor + 2.0 * circSrc, 0.35, false);
+                            renderWrappedLayer(anchor + 1.5 * circSrc, 0.45, true);
+                            renderWrappedLayer(anchor + 1.0 * circSrc, 0.72, false);
+                            renderWrappedLayer(anchor + 0.5 * circSrc, 0.55, true);
+                        }
+                    }
+
+                    // B. Milky white translucent tracing-paper veil separating inner turns from outer sheet
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+                    ctx.fillRect(Math.min(tangentX, outerX), topY - capCurve, coilW, L.scaledH + capCurve * 2);
+
+                    // C. Outermost edge slice at 20%, with inner layers retaining their own alphas
+                    if (isLeft && L.srcStartX > 0) {
+                        renderWrappedLayer(L.srcStartX, 0.2, false);
+                    } else if (!isLeft && L.srcEndX < roll.width) {
+                        renderWrappedLayer(L.srcEndX, 0.2, false);
+                    }
+
+                    // 3. Cylindrical paper curvature shading
+                    const grad = ctx.createLinearGradient(tangentX, 0, outerX, 0);
+                    grad.addColorStop(0.00, 'rgba(0, 0, 0, 0.04)');
+                    grad.addColorStop(0.14, 'rgba(0, 0, 0, 0.00)');
+                    grad.addColorStop(0.36, 'rgba(255, 255, 255, 0.20)');
+                    grad.addColorStop(0.76, 'rgba(0, 0, 0, 0.05)');
+                    grad.addColorStop(1.00, 'rgba(0, 0, 0, 0.14)');
+                    ctx.fillStyle = grad;
+                    ctx.fillRect(Math.min(tangentX, outerX), topY - capCurve, coilW, L.scaledH + capCurve * 2);
+
+                    ctx.restore();
+
+                    // 4. Crisp architectural outer cylinder contour & tangent crease line
+                    ctx.save();
+                    ctx.strokeStyle = 'rgba(17, 17, 17, 0.20)';
+                    ctx.lineWidth = 0.85;
+                    ctx.beginPath();
+                    ctx.moveTo(tangentX, topY);
+                    ctx.quadraticCurveTo(midCoilX, topY - capCurve, outerX, topY + capCurve * 0.35);
+                    ctx.lineTo(outerX, botY - capCurve * 0.35);
+                    ctx.quadraticCurveTo(midCoilX, botY + capCurve, tangentX, botY);
+                    ctx.stroke();
+
+                    ctx.strokeStyle = 'rgba(17, 17, 17, 0.06)';
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.moveTo(tangentX, topY);
+                    ctx.lineTo(tangentX, botY);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+
+                function updateRulerUI(L) {
+                    const p = Math.min(1, Math.max(0, roll.progress));
+                    const winRatio = roll.width > 0 ? Math.min(1, L.flatSrcW / roll.width) : 0.2;
+                    const winPct = winRatio * 100;
+                    const winLeftPct = p * (100 - winPct);
+
+                    rollRulerWindow.style.left = `${winLeftPct.toFixed(3)}%`;
+                    rollRulerWindow.style.width = `${winPct.toFixed(3)}%`;
+                    rollRuler.setAttribute('aria-valuenow', String(Math.round(p * 100)));
+
+                    if (roll.meters > 0) {
+                        const posMeters = p * roll.meters;
+                        rollRulerPos.textContent = posMeters.toFixed(2);
+                    }
+                }
+
+                function setRollZoom(nextZoom) {
+                    const oldL = computeLayout();
+                    const oldCenterSrc = oldL.srcStartX + oldL.flatSrcW / 2;
+                    roll.zoom = Math.min(4.5, Math.max(1.0, nextZoom));
+                    if (roll.zoom <= 1.01) {
+                        roll.zoom = 1.0;
+                        roll.panY = 0;
+                    }
+                    const newL = computeLayout();
+                    if (newL.maxSrcX > 0) {
+                        const targetStart = oldCenterSrc - newL.flatSrcW / 2;
+                        roll.progress = Math.min(1, Math.max(0, targetStart / newL.maxSrcX));
+                    }
+                    onePageZoomRange.value = String(roll.zoom);
+                    scheduleDraw();
+                }
+
+                function draw() {
+                    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+                    const vw = window.innerWidth;
+                    const vh = window.innerHeight;
+                    const targetW = Math.round(vw * dpr);
+                    const targetH = Math.round(vh * dpr);
+                    if (rollCanvas.width !== targetW || rollCanvas.height !== targetH) {
+                        rollCanvas.width = targetW;
+                        rollCanvas.height = targetH;
+                    }
+
+                    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                    ctx.clearRect(0, 0, vw, vh);
+
+                    if (roll.width <= 0 || roll.height <= 0) return;
+
+                    const L = computeLayout();
+
+                    // A. Flat sheet backdrop + subtle ambient shadow
+                    ctx.save();
+                    ctx.shadowColor = 'rgba(0, 0, 0, 0.07)';
+                    ctx.shadowBlur = 22;
+                    ctx.shadowOffsetY = 6;
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(L.flatLeft, L.paperY, L.flatW, L.scaledH);
+                    ctx.restore();
+
+                    // B. Draw flat unrolled drawing slice
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.rect(L.flatLeft, L.paperY, L.flatW, L.scaledH);
+                    ctx.clip();
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(L.flatLeft, L.paperY, L.flatW, L.scaledH);
+                    drawRollSlice(L.srcStartX, L.flatSrcW, L.flatLeft, L.paperY, L.flatW, L.scaledH);
+
+                    // Top & bottom flat paper edge hairlines
+                    ctx.strokeStyle = 'rgba(17, 17, 17, 0.14)';
+                    ctx.lineWidth = 0.75;
+                    ctx.beginPath();
+                    ctx.moveTo(L.flatLeft, L.paperY + 0.35);
+                    ctx.lineTo(L.flatRight, L.paperY + 0.35);
+                    ctx.moveTo(L.flatLeft, L.paperY + L.scaledH - 0.35);
+                    ctx.lineTo(L.flatRight, L.paperY + L.scaledH - 0.35);
+                    ctx.stroke();
+                    ctx.restore();
+
+                    // C. Left and right translucent coils
+                    drawCylinderCoil('left', L);
+                    drawCylinderCoil('right', L);
+
+                    // D. Sync bottom-right architectural ruler
+                    updateRulerUI(L);
+                }
+
+                function tick() {
+                    roll.rafId = null;
+                    let keepRunning = false;
+
+                    if (!roll.isDragging && !roll.isScrubbing) {
+                        if (Math.abs(roll.velX) > 0.00005) {
+                            roll.progress += roll.velX;
+                            roll.velX *= 0.91;
+                            if (roll.progress < 0) {
+                                roll.progress = 0;
+                                roll.velX = 0;
+                            } else if (roll.progress > 1) {
+                                roll.progress = 1;
+                                roll.velX = 0;
+                            }
+                            roll.needsDraw = true;
+                            keepRunning = true;
+                        } else {
+                            roll.velX = 0;
+                        }
+
+                        if (Math.abs(roll.rubberX) > 0.5) {
+                            roll.rubberX *= 0.78;
+                            roll.needsDraw = true;
+                            keepRunning = true;
+                        } else if (roll.rubberX !== 0) {
+                            roll.rubberX = 0;
+                            roll.needsDraw = true;
+                        }
+                    }
+
+                    if (roll.needsDraw) {
+                        roll.needsDraw = false;
+                        draw();
+                    }
+
+                    if (keepRunning) {
+                        roll.rafId = requestAnimationFrame(tick);
+                    }
+                }
+
+                // Shift progress by pixel delta (drag or wheel)
+                function advanceByPixels(dx, dy) {
+                    const L = computeLayout();
+                    if (L.maxSrcX <= 0) return;
+                    const dSrc = -dx / L.imgScale;
+                    const dProg = dSrc / L.maxSrcX;
+                    const nextP = roll.progress + dProg;
+
+                    if (nextP < 0) {
+                        roll.progress = 0;
+                        roll.rubberX = Math.max(-240, nextP * L.maxSrcX * 0.25);
+                    } else if (nextP > 1) {
+                        roll.progress = 1;
+                        roll.rubberX = Math.min(240, (nextP - 1) * L.maxSrcX * 0.25);
+                    } else {
+                        roll.progress = nextP;
+                        roll.rubberX = 0;
+                    }
+
+                    if (roll.zoom > 1.0 && dy !== 0) {
+                        roll.panY += dy;
+                    }
+                    scheduleDraw();
+                    return dProg;
+                }
+
+                // Pointer / Touch Dragging on Canvas
+                rollStage.addEventListener('touchstart', (e) => {
+                    if (e.touches.length === 2) {
+                        roll.isPinching = true;
+                        roll.isDragging = false;
+                        roll.pinchDist = Math.hypot(
+                            e.touches[0].clientX - e.touches[1].clientX,
+                            e.touches[0].clientY - e.touches[1].clientY
+                        );
+                        roll.pinchZoom = roll.zoom;
+                        e.preventDefault();
+                        return;
+                    }
+                    if (e.touches.length === 1) {
+                        roll.isDragging = true;
+                        roll.velX = 0;
+                        roll.lastX = e.touches[0].clientX;
+                        roll.lastY = e.touches[0].clientY;
+                        roll.lastMoveT = performance.now();
+                    }
+                }, { passive: false });
+
+                window.addEventListener('touchmove', (e) => {
+                    if (roll.isPinching && e.touches.length === 2) {
+                        const dist = Math.hypot(
+                            e.touches[0].clientX - e.touches[1].clientX,
+                            e.touches[0].clientY - e.touches[1].clientY
+                        );
+                        setRollZoom(roll.pinchZoom * (dist / roll.pinchDist));
+                        e.preventDefault();
+                        return;
+                    }
+                    if (!roll.isDragging || e.touches.length !== 1) return;
+                    const cx = e.touches[0].clientX;
+                    const cy = e.touches[0].clientY;
+                    const dx = cx - roll.lastX;
+                    const dy = cy - roll.lastY;
+                    const now = performance.now();
+                    const dt = Math.max(8, now - roll.lastMoveT);
+                    const dProg = advanceByPixels(dx, dy) || 0;
+                    roll.velX = (dProg / dt) * 16;
+                    roll.lastX = cx;
+                    roll.lastY = cy;
+                    roll.lastMoveT = now;
+                    e.preventDefault();
+                }, { passive: false });
+
+                window.addEventListener('touchend', (e) => {
+                    if (roll.isPinching && e.touches.length < 2) {
+                        roll.isPinching = false;
+                    }
+                    if (roll.isDragging && e.touches.length === 0) {
+                        roll.isDragging = false;
+                        scheduleDraw();
+                    }
+                });
+
+                // Double-tap / double-click zoom toggle
+                let lastRollTap = 0;
+                rollStage.addEventListener('touchend', (e) => {
+                    if (e.touches.length > 0) return;
+                    const now = Date.now();
+                    if (now - lastRollTap < 280) {
+                        toggleRollZoom();
+                    }
+                    lastRollTap = now;
+                });
+
+                rollStage.addEventListener('dblclick', toggleRollZoom);
+
+                function toggleRollZoom() {
+                    setRollZoom(roll.zoom > 1.2 ? 1.0 : 2.6);
+                }
+
+                // Mouse Dragging on Canvas
+                rollStage.addEventListener('mousedown', (e) => {
+                    if (e.button !== 0) return;
+                    roll.isDragging = true;
+                    roll.velX = 0;
+                    roll.lastX = e.clientX;
+                    roll.lastY = e.clientY;
+                    roll.lastMoveT = performance.now();
+                    rollStage.classList.add('is-dragging');
+                });
+
+                window.addEventListener('mousemove', (e) => {
+                    if (!roll.isDragging) return;
+                    const dx = e.clientX - roll.lastX;
+                    const dy = e.clientY - roll.lastY;
+                    const now = performance.now();
+                    const dt = Math.max(8, now - roll.lastMoveT);
+                    const dProg = advanceByPixels(dx, dy) || 0;
+                    roll.velX = (dProg / dt) * 16;
+                    roll.lastX = e.clientX;
+                    roll.lastY = e.clientY;
+                    roll.lastMoveT = now;
+                });
+
+                window.addEventListener('mouseup', () => {
+                    if (!roll.isDragging) return;
+                    roll.isDragging = false;
+                    rollStage.classList.remove('is-dragging');
+                    scheduleDraw();
+                });
+
+                // Wheel scrolling (maps vertical OR horizontal wheel to horizontal unrolling; Ctrl/Meta+wheel zooms)
+                rollStage.addEventListener('wheel', (e) => {
+                    e.preventDefault();
+                    if (e.ctrlKey || e.metaKey) {
+                        const factor = Math.exp(-e.deltaY * 0.004);
+                        setRollZoom(roll.zoom * factor);
+                        return;
+                    }
+                    const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+                    roll.velX = 0;
+                    advanceByPixels(-delta, 0);
+                    roll.rubberX = 0;
+                }, { passive: false });
+
+                // Sync with existing right-edge zoom slider (#one-page-zoom-range)
+                onePageZoomRange.addEventListener('input', () => {
+                    setRollZoom(Number(onePageZoomRange.value));
+                });
+
+                // Architectural Scale Ruler Scrubbing (centered on the grey/pink window rectangle)
+                function scrubFromClientX(clientX) {
+                    const rect = rollRulerTrack.getBoundingClientRect();
+                    const L = computeLayout();
+                    const winRatio = roll.width > 0 ? Math.min(1, L.flatSrcW / roll.width) : 0.2;
+                    const f = (clientX - rect.left) / Math.max(1, rect.width);
+                    const denom = Math.max(0.01, 1 - winRatio);
+                    const ratio = Math.min(1, Math.max(0, (f - winRatio / 2) / denom));
+                    roll.progress = ratio;
+                    roll.velX = 0;
+                    roll.rubberX = 0;
+                    scheduleDraw();
+                }
+
+                rollRulerTrack.addEventListener('pointerdown', (e) => {
+                    roll.isScrubbing = true;
+                    rollRuler.classList.add('is-scrubbing');
+                    rollRulerTrack.setPointerCapture(e.pointerId);
+                    scrubFromClientX(e.clientX);
+                    e.preventDefault();
+                });
+
+                rollRulerTrack.addEventListener('pointermove', (e) => {
+                    if (!roll.isScrubbing) return;
+                    scrubFromClientX(e.clientX);
+                });
+
+                function endRulerScrub(e) {
+                    if (!roll.isScrubbing) return;
+                    roll.isScrubbing = false;
+                    rollRuler.classList.remove('is-scrubbing');
+                    if (rollRulerTrack.hasPointerCapture && rollRulerTrack.hasPointerCapture(e.pointerId)) {
+                        rollRulerTrack.releasePointerCapture(e.pointerId);
+                    }
+                }
+                rollRulerTrack.addEventListener('pointerup', endRulerScrub);
+                rollRulerTrack.addEventListener('pointercancel', endRulerScrub);
+
+                // Keyboard navigation for Roll Mode
+                window.addEventListener('keydown', (e) => {
+                    const step = e.shiftKey ? 0.12 : 0.04;
+                    if (e.key === 'ArrowRight') {
+                        roll.velX = 0;
+                        roll.progress = Math.min(1, roll.progress + step);
+                        scheduleDraw();
+                    } else if (e.key === 'ArrowLeft') {
+                        roll.velX = 0;
+                        roll.progress = Math.max(0, roll.progress - step);
+                        scheduleDraw();
+                    } else if (e.key === '=' || e.key === '+') {
+                        setRollZoom(roll.zoom + 0.35);
+                    } else if (e.key === '-' || e.key === '_') {
+                        setRollZoom(roll.zoom - 0.35);
+                    } else if (e.key === '0') {
+                        setRollZoom(1.0);
+                    }
+                });
+
+                window.addEventListener('resize', scheduleDraw, { passive: true });
+                scheduleDraw();
+            }
 
             async function loadPDF(src) {
                 try {
