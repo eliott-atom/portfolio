@@ -177,7 +177,43 @@
             transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.2s ease;
         }
 
-        .cv-top-bar, .section-label, .intro, .row {
+        .cv-header {
+            position: relative;
+            z-index: 1;
+            text-align: right;
+            margin-bottom: 1.6rem;
+        }
+
+        .cv-header h1 {
+            font-family: "Libre Franklin", sans-serif;
+            font-weight: 900;
+            font-size: 20px;
+            letter-spacing: -0.3px;
+            line-height: 1.2;
+            color: #111111;
+            margin-bottom: 4px;
+        }
+
+        .cv-contact {
+            font-size: 10.5px;
+            color: #555555;
+            line-height: 1.5;
+        }
+
+        .cv-contact a {
+            color: inherit;
+            text-decoration: none;
+        }
+
+        body:not(.is-drawing-mode) .cv-sheet a {
+            pointer-events: auto;
+        }
+
+        .cv-contact a:hover {
+            color: #ff00ff;
+        }
+
+        .cv-top-bar, .cv-header, .section-label, .intro, .row {
             position: relative;
             z-index: 1;
         }
@@ -191,29 +227,49 @@
             transform: scale(0.97);
         }
 
+        .cv-section {
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+
         .section-label {
             font-family: "Libre Franklin", sans-serif;
             font-weight: 700;
             text-align: right;
-            margin: 2.8rem 0 1.2rem;
+            margin: 2.2rem 0 1rem;
             font-size: 13px;
+            break-after: avoid;
+            page-break-after: avoid;
         }
 
         .intro p {
             text-align: justify;
-            margin-bottom: 1.4rem;
+            margin-bottom: 1.1rem;
         }
 
         .row {
             display: grid;
-            grid-template-columns: 110px 1fr;
-            margin-bottom: 10px;
+            grid-template-columns: 138px 1fr;
+            column-gap: 14px;
+            margin-bottom: 11px;
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+
+        .row strong {
+            font-weight: 700;
         }
 
         .row span {
             display: block;
             font-size: 10.5px;
             color: #555555;
+            margin-top: 1px;
+        }
+
+        .row span.entry-note {
+            margin-top: 2px;
+            line-height: 1.4;
         }
 
         .tools-dock {
@@ -466,7 +522,7 @@
         }
     </style>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"
-            integrity="sha512-evEBHVLSoLaTwWJ2MSH3c01LZdPgFgA5Ak/dPpxqOh6586MXuOjy+mpX5RBDIPb/pgHzu7VZ2ASfPB4RQJFvkw=="
+            integrity="sha512-GsLlZN/3F2ErC5ifS5QtgpiJtWd43JWSuIgh7mbzZ8zBps+dvLusV+eNQATqgA/HdeKFVgA5v3S/cIrLF7QnIg=="
             crossorigin="anonymous"
             referrerpolicy="no-referrer"></script>
 </head>
@@ -506,9 +562,16 @@
                 <button type="button" id="download-cv-btn" class="download-btn">télécharger cv [pdf]</button>
             </div>
 
+            <div class="cv-header">
+                <h1>Eliott Atom Croubalian</h1>
+                <div class="cv-contact">
+                    Genève, Suisse · <a href="mailto:contact@eliott-atom.ch">contact@eliott-atom.ch</a> · <a href="tel:+41798960583">+41 79 896 05 83</a> · <a href="https://eliott-atom.ch/cv_fr">eliott-atom.ch/cv_fr</a>
+                </div>
+            </div>
+
             <div class="section-label">à propos</div>
             <div class="intro">
-                <p style="text-align: right; margin-bottom: 2rem;">
+                <p style="text-align: right; margin-bottom: 1.6rem;">
                     Je m'appelle Eliott, je vis à Genève et<br>j'ai étudié à l'EPFL à Lausanne et à<br>l'Université technique de Berlin
                 </p>
                 <p>
@@ -522,41 +585,101 @@
                 </p>
             </div>
 
-            <div class="section-label">éducation</div>
-            <div class="row">
-                <div>2020-2023</div>
-                <div>Collège Sismondi<span>matu math-physique avec mention, prix de rédaction</span></div>
-            </div>
-            <div class="row">
-                <div>2023-2025</div>
-                <div>EPF Lausanne<span>boursier d'excellence, assistant en modélisation 3d</span></div>
-            </div>
-            <div class="row">
-                <div>2025-2026</div>
-                <div>TU Berlin<span>etudiant en Erasmus</span></div>
-            </div>
+            <section class="cv-section">
+                <div class="section-label">éducation</div>
+                <div class="row">
+                    <div>Août 2025 – août 2026</div>
+                    <div><strong>TU Berlin</strong> — Année d'échange, Architecture<span>Berlin, Allemagne · 60 ECTS validés par l'EPFL</span></div>
+                </div>
+                <div class="row">
+                    <div>Sept. 2023 – août 2026</div>
+                    <div><strong>EPFL (École polytechnique fédérale de Lausanne)</strong> — Bachelor en Architecture<span>Lausanne, Suisse · Moyenne : 5,44 / 6,0 (échelle suisse : 6,0 max, 4,0 réussite)</span></div>
+                </div>
+                <div class="row">
+                    <div>2020 – 2023</div>
+                    <div><strong>Collège Sismondi</strong><span>Genève, Suisse · Maturité option maths-physique, prix de rédaction</span></div>
+                </div>
+            </section>
 
-            <div class="section-label">softwares</div>
-            <div class="row">
-                <div>Construire:</div>
-                <div>Archicad, Vectorworks, TopSolid</div>
-            </div>
-            <div class="row">
-                <div>Modeler:</div>
-                <div>Rhino 3D, Blender</div>
-            </div>
-            <div class="row">
-                <div>Visualiser:</div>
-                <div>Unreal Engine, Twinmotion, Photoshop/Affinity,</div>
-            </div>
-            <div class="row">
-                <div>Video:</div>
-                <div>Premiere Pro/Davinci Resolve, After Effects</div>
-            </div>
-            <div class="row">
-                <div>Mise en page:</div>
-                <div>InDesign/Affinity, Illustrator/Affinity</div>
-            </div>
+            <section class="cv-section">
+                <div class="section-label">expériences &amp; enseignement</div>
+                <div class="row">
+                    <div>Dès fév. 2027</div>
+                    <div><strong>team_BLDG</strong> — Stagiaire (Shanghai / Tokyo)<span class="entry-note">Stage au sein du bureau sino-japonais avant le master, pour explorer d'autres cultures constructives et méthodes de fabrication.</span></div>
+                </div>
+                <div class="row">
+                    <div>Août 2026 – fév. 2027</div>
+                    <div><strong>MDT Architectes</strong> — Stagiaire<span>Genève, Suisse</span><span class="entry-note">Collaboration en équipe sur un concours d'architecture local et conduite d'un projet de trois villas résidentielles.</span></div>
+                </div>
+                <div class="row">
+                    <div>BA2, 2024</div>
+                    <div><strong>EPFL</strong> — Assistant d'enseignement, fondamentaux de modélisation 3D<span>Lausanne, Suisse</span><span class="entry-note">Enseignement et encadrement d'une classe de 30 étudiant·e·s de première année.</span></div>
+                </div>
+            </section>
+
+            <section class="cv-section">
+                <div class="section-label">expositions &amp; presse</div>
+                <div class="row">
+                    <div>Oct. – déc. 2026</div>
+                    <div><strong>Transect</strong><span class="entry-note">Exposé par le <em>Journal of Architecture</em> (exposition <em>Peripheries</em> à Custom Lane, Édimbourg, octobre 2026) et présenté dans le magazine berlinois <em>Flaneur</em> (n° 10 / décembre 2026).</span></div>
+                </div>
+            </section>
+
+            <section class="cv-section">
+                <div class="section-label">distinctions &amp; bourses</div>
+                <div class="row">
+                    <div>2023</div>
+                    <div><strong>Bourse d'excellence EPFL</strong><span>Accordée à moins de 1 % de la cohorte entrante.</span></div>
+                </div>
+                <div class="row">
+                    <div>2023</div>
+                    <div><strong>McCall MacBain Leadership Development Program</strong><span>Participant sélectionné, EPFL.</span></div>
+                </div>
+                <div class="row">
+                    <div>2023</div>
+                    <div><strong>Matura Arbeit Preis</strong><span>Prix fédéral récompensant le meilleur travail de maturité (Collège Sismondi).</span></div>
+                </div>
+                <div class="row">
+                    <div>2021</div>
+                    <div><strong>Performance au far° Nyon</strong><span class="entry-note">Financement obtenu pour monter une pièce collaborative originale à Nyon ; le projet se poursuit aujourd'hui avec une nouvelle cohorte.</span></div>
+                </div>
+            </section>
+
+            <section class="cv-section">
+                <div class="section-label">pratique créative &amp; engagement</div>
+                <div class="row">
+                    <div>Première janv. 2027</div>
+                    <div><strong>love is love is love</strong> — Acteur, scénariste, producteur &amp; réalisateur<span class="entry-note">Film indépendant d'une heure développé dans le cadre du programme McCall MacBain à Genève ; réunit des artistes locaux autour d'une production collaborative à petit budget explorant l'espace architectural.</span></div>
+                </div>
+                <div class="row">
+                    <div>2021 – présent</div>
+                    <div><strong>par la fenêtre orange</strong> — Metteur en scène, auteur, interprète &amp; scénographe<span class="entry-note">Conception et construction d'une scène intime dans une caravane pour une pièce collaborative financée par le far° Nyon, créant un lieu de rencontre pour les publics queer et locaux ; transmis chaque année à une nouvelle cohorte pour assurer sa continuité.</span></div>
+                </div>
+            </section>
+
+            <section class="cv-section">
+                <div class="section-label">logiciels</div>
+                <div class="row">
+                    <div>Construction :</div>
+                    <div>Archicad, Vectorworks, TopSolid</div>
+                </div>
+                <div class="row">
+                    <div>Modélisation :</div>
+                    <div>Rhino 3D, Blender</div>
+                </div>
+                <div class="row">
+                    <div>Visualisation :</div>
+                    <div>Unreal Engine, Twinmotion, Photoshop/Affinity</div>
+                </div>
+                <div class="row">
+                    <div>Vidéo :</div>
+                    <div>Premiere Pro/DaVinci Resolve, After Effects</div>
+                </div>
+                <div class="row">
+                    <div>Mise en page :</div>
+                    <div>InDesign/Affinity, Illustrator/Affinity</div>
+                </div>
+            </section>
         </main>
     </div>
 
@@ -834,29 +957,60 @@
 
         document.getElementById('download-cv-btn').addEventListener('click', function(e) {
             e.stopPropagation();
-            
+
             const sheet = document.getElementById('sheet');
             const topBar = document.querySelector('.cv-top-bar');
-            
+
+            // 1. Commit active strokes and tuck tools away before snapshot
+            if (isDrawing && activeTool === 'stabilo') {
+                isDrawing = false;
+                commitStroke();
+            } else if (isDrawing && activeTool === 'spray') {
+                isDrawing = false;
+                stopSpraying();
+                sprayBtn.classList.remove('is-spraying');
+            }
+            if (activeTool) selectTool(activeTool);
+
+            // Fallback to native print dialog if html2pdf failed to load (e.g. blocked CDN)
+            if (typeof html2pdf !== 'function') {
+                window.print();
+                return;
+            }
+
+            // 2. Lock scroll to top-left to prevent html2canvas bounding box shifts
+            const prevScrollX = window.scrollX || 0;
+            const prevScrollY = window.scrollY || 0;
+            window.scrollTo(0, 0);
+
+            // 3. Measure sheet coordinates in document space and safely clamp source crop
             const rect = sheet.getBoundingClientRect();
-            const sheetX = rect.left + window.scrollX;
-            const sheetY = rect.top + window.scrollY;
-            const sheetW = rect.width;
-            const sheetH = rect.height;
+            const sheetX = rect.left + (window.scrollX || 0);
+            const sheetY = rect.top + (window.scrollY || 0);
+            const sheetW = Math.max(1, Math.round(sheet.offsetWidth || rect.width));
+            const sheetH = Math.max(1, Math.round(sheet.offsetHeight || rect.height));
 
             const cropCanvas = document.createElement('canvas');
             cropCanvas.width = sheetW;
             cropCanvas.height = sheetH;
             const cropCtx = cropCanvas.getContext('2d');
 
-            cropCtx.drawImage(
-                mainCanvas,
-                sheetX, sheetY, sheetW, sheetH,
-                0, 0, sheetW, sheetH
-            );
+            if (mainCanvas.width > 0 && mainCanvas.height > 0) {
+                const sx = Math.max(0, sheetX);
+                const sy = Math.max(0, sheetY);
+                const sw = Math.min(mainCanvas.width - sx, sheetX + sheetW - sx);
+                const sh = Math.min(mainCanvas.height - sy, sheetY + sheetH - sy);
+                if (sw > 0 && sh > 0) {
+                    cropCtx.drawImage(
+                        mainCanvas,
+                        sx, sy, sw, sh,
+                        sx - sheetX, sy - sheetY, sw, sh
+                    );
+                }
+            }
 
+            // 4. Mount ink directly in the background behind text and watermark
             const inkImg = document.createElement('img');
-            inkImg.src = cropCanvas.toDataURL('image/png');
             inkImg.style.position = 'absolute';
             inkImg.style.top = '0';
             inkImg.style.left = '0';
@@ -864,33 +1018,50 @@
             inkImg.style.height = '100%';
             inkImg.style.pointerEvents = 'none';
             inkImg.style.zIndex = '0';
-            
             sheet.insertBefore(inkImg, sheet.firstChild);
 
             if (topBar) topBar.style.visibility = 'hidden';
 
+            let cleanedUp = false;
+            const cleanup = () => {
+                if (cleanedUp) return;
+                cleanedUp = true;
+                if (topBar) topBar.style.visibility = 'visible';
+                if (inkImg.parentNode) inkImg.remove();
+                window.scrollTo(prevScrollX, prevScrollY);
+            };
+
             const options = {
-                margin: [12, 12, 12, 12],
-                filename: 'cv-eliott-atom-croubalian.pdf',
+                margin: [8, 8, 8, 8],
+                filename: 'cv-eliott-atom-croubalian-fr.pdf',
                 image: { type: 'jpeg', quality: 0.98 },
-                html2canvas: { 
+                html2canvas: {
                     scale: 2,
                     backgroundColor: '#ffffff',
                     useCORS: true,
                     scrollX: 0,
                     scrollY: 0
                 },
+                pagebreak: { mode: ['avoid-all', 'css', 'legacy'] },
                 jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
             };
 
-            html2pdf()
-                .set(options)
-                .from(sheet)
-                .save()
-                .then(() => {
-                    if (topBar) topBar.style.visibility = 'visible';
-                    inkImg.remove();
-                });
+            const exportPdf = () => {
+                try {
+                    Promise.resolve(html2pdf().set(options).from(sheet).save())
+                        .then(cleanup, (err) => {
+                            console.error('PDF export failed:', err);
+                            cleanup();
+                        });
+                } catch (err) {
+                    console.error('PDF export failed:', err);
+                    cleanup();
+                }
+            };
+
+            inkImg.onload = exportPdf;
+            inkImg.onerror = exportPdf;
+            inkImg.src = cropCanvas.toDataURL('image/png');
         });
         
         window.addEventListener('pageshow', (event) => {
